@@ -23,6 +23,33 @@ As this relies on runtime generation, the full docstring will only be visible to
 
 `sigdoc` can be installed from PyPI on python 3.9+ with `pip install sigdoc`.
 
+## Documenting methods
+
+Apply `@document` to `__init__` or an instance method. For a class method,
+put `@classmethod` above `@document`.
+
+```python
+from typing import Annotated
+
+from sigdoc import P, document
+
+
+class User:
+    @document
+    def __init__(self, name: Annotated[str, P("Display name")]) -> None:
+        """Create a user."""
+        self.name = name
+
+    @classmethod
+    @document
+    def default_name(cls) -> str:
+        """Return the default display name."""
+        return cls.__name__
+```
+
+The generated docstring omits a leading positional parameter named `self` or
+`cls` on functions defined in a class. The callable's signature is unchanged.
+
 ## Contributing
 
 Everyone is welcome to contribute - feel free to open an issue or PR!

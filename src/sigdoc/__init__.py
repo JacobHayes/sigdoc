@@ -184,6 +184,21 @@ def document(
 
     def wrap(fn: FUNC) -> FUNC:
         signature = _signature(fn)
+        # During class creation the method is still an unbound function.
+        # A nested free function has a <locals> parent instead of a class.
+        parent = getattr(fn, "__qualname__", "").rpartition(".")[0]
+        if inspect.isfunction(fn) and parent and not parent.endswith("<locals>"):
+            params = list(signature.parameters.values())
+            if (
+                params
+                and params[0].name in {"self", "cls"}
+                and params[0].kind
+                in (
+                    inspect.Parameter.POSITIONAL_ONLY,
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                )
+            ):
+                signature = signature.replace(parameters=params[1:])
         # Remove trailing newlines so we have a known starting point
         base = inspect.getdoc(fn) or ""
         assert handler is not None  # Checked before creating this func

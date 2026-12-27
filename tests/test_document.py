@@ -26,6 +26,54 @@ def test_basic() -> None:
         """)
 
 
+def test_methods() -> None:
+    class Example:
+        @document
+        def __init__(self, name: Annotated[str, P("Display name")]) -> None:
+            """Create an example."""
+            self.name = name
+
+        @classmethod
+        @document
+        def default(cls) -> str:
+            """Get the default name."""
+            return cls.__name__
+
+        @document
+        def describe(self, cls: str) -> str:
+            """Describe the example."""
+            return cls + self.name
+
+        @staticmethod
+        @document
+        def format_name(*, cls: str) -> str:
+            return cls.upper()
+
+    assert Example.__init__.__doc__ == inspect.cleandoc("""Create an example.
+
+        Parameters
+        ----------
+        name : str
+            Display name
+
+        Returns
+        -------
+        None
+        """)
+    assert Example.default.__doc__ == "Get the default name.\n\nReturns\n-------\nstr"
+    assert "----------\ncls : str" in (Example.describe.__doc__ or "")
+    assert list(inspect.signature(Example.describe).parameters) == ["self", "cls"]
+    assert "cls : str" in (Example.format_name.__doc__ or "")
+
+
+def test_receiver_name_in_function() -> None:
+    @document
+    def fn(self: int) -> int:
+        return self
+
+    assert "self : int" in (fn.__doc__ or "")
+
+
 def test_empty() -> None:
     @document
     def fn():  # type: ignore[no-untyped-def] # Test without `-> None`
