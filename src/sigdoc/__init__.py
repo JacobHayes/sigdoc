@@ -72,6 +72,9 @@ class Param:
     type_hint : Optional[str], default: pulled from the function
         text of the type hint; set explicitly to override
 
+    hide : bool, default: False
+        omit this parameter from the generated docstring
+
     Notes
     -----
     Aliased as `sigdoc.P`.
@@ -84,6 +87,7 @@ class Param:
     description: Optional[str] = None
     default: Optional[str] = None
     type_hint: Optional[str] = None
+    hide: bool = False
 
     def populate(self: "Param", param: inspect.Parameter) -> "Param":
         s = self
@@ -200,21 +204,20 @@ def document(
 @register_style_handler("numpydoc")
 def _document_numpydoc(signature: inspect.Signature) -> str:
     addendum = ""
-    if signature.parameters:
-        addendum += "\n"
-        addendum += "\nParameters"
-        addendum += "\n----------"
-        for name, param in signature.parameters.items():
-            param_doc = (
-                _get_from_annotation(Param, param.annotation) or Param()
-            ).populate(param)
-            addendum += f"\n{PARAM_KIND_PREFIX[param.kind.name]}{name}"
-            if param_doc.type_hint is not None:  # Could it be empty?
-                addendum += f" : {param_doc.type_hint}"
-            if param_doc.default is not None:
-                addendum += f", default: {param_doc.default}"
-            if param_doc.description is not None:
-                addendum += f"\n{_format_description(param_doc.description)}"
+    for name, param in signature.parameters.items():
+        param_doc = _get_from_annotation(Param, param.annotation) or Param()
+        if param_doc.hide:
+            continue
+        if not addendum:
+            addendum += "\n\nParameters\n----------"
+        param_doc = param_doc.populate(param)
+        addendum += f"\n{PARAM_KIND_PREFIX[param.kind.name]}{name}"
+        if param_doc.type_hint is not None:  # Could it be empty?
+            addendum += f" : {param_doc.type_hint}"
+        if param_doc.default is not None:
+            addendum += f", default: {param_doc.default}"
+        if param_doc.description is not None:
+            addendum += f"\n{_format_description(param_doc.description)}"
     if signature.return_annotation is not signature.empty:
         addendum += "\n"
         addendum += "\nReturns"

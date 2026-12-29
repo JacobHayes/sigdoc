@@ -398,3 +398,21 @@ def test_tricky_annotation() -> None:
         -------
         None
         """)
+
+
+def test_hidden_param() -> None:
+    @document
+    def fn(a: int, cache: Annotated[int, P("internal", hide=True)] = 0) -> int:
+        return a + cache
+
+    assert fn(2, cache=3) == 5
+    assert fn.__doc__ == "\n\nParameters\n----------\na : int\n\nReturns\n-------\nint"
+
+
+def test_all_params_hidden() -> None:
+    @document
+    def fn(cache: Annotated[int, P(hide=True)]) -> int:
+        """Compute a result."""
+        return cache
+
+    assert fn.__doc__ == "Compute a result.\n\nReturns\n-------\nint"
